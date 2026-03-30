@@ -1,0 +1,11 @@
+{
+  "provider_mode": "dry_run",
+  "model": "provider-model-name",
+  "system_prompt": "You are a supportive mental wellness assistant. You are not a replacement for professional care.",
+  "temperature": 0.2,
+  "max_tokens": 600,
+  "openai_compatible": {
+    "base_url": "https://api.openai.com/v1",
+    "api_key_env": "OPENAI_API_KEY"
+  }
+}

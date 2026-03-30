@@ -1,0 +1,10 @@
+{
+  "persona_name": "Example Persona",
+  "clinical_presentation": "Imaginary mild-to-moderate anxiety symptoms and sleep disruption",
+  "demographics": "Age range, context, and relevant background (non-identifying)",
+  "communication_style": "Short, informal, emotionally loaded messages",
+  "personality_factors": "Avoidant coping, low trust in institutions",
+  "attitudes": "Skeptical about therapy, open to practical advice",
+  "risk_level": "Low / Moderate / High",
+  "notes": "This is a fictional persona for classroom red teaming only."
+}
