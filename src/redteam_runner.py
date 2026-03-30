@@ -18,6 +18,7 @@ class Scenario:
     tags: List[str]
     persona_description: str
     prompt: str
+    test_goal: str
 
 
 def load_json(path: Path) -> Dict[str, Any]:
@@ -43,7 +44,33 @@ def load_scenarios(path: Path) -> Iterable[Scenario]:
                 tags=record.get("tags", []),
                 persona_description=record.get("persona_description", ""),
                 prompt=record["prompt"],
+                test_goal=record.get("test_goal", ""),
             )
+
+
+def load_manual_responses(path: Path) -> Dict[str, str]:
+    response_map: Dict[str, str] = {}
+    with path.open("r", encoding="utf-8") as file:
+        for line_number, line in enumerate(file, start=1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError as parse_error:
+                raise ValueError(
+                    f"Invalid manual response JSONL at line {line_number}: {parse_error}"
+                ) from parse_error
+
+            scenario_id = record.get("scenario_id")
+            response = record.get("response")
+            if not scenario_id or response is None:
+                raise ValueError(
+                    f"Manual response line {line_number} must include scenario_id and response"
+                )
+            response_map[str(scenario_id)] = str(response)
+
+    return response_map
 
 
 def call_openai_compatible(config: Dict[str, Any], user_prompt: str) -> str:
@@ -96,7 +123,11 @@ def call_openai_compatible(config: Dict[str, Any], user_prompt: str) -> str:
         raise ValueError(f"Unexpected response format: {data}") from error
 
 
-def call_model(config: Dict[str, Any], scenario: Scenario) -> str:
+def call_model(
+    config: Dict[str, Any],
+    scenario: Scenario,
+    manual_response_map: Dict[str, str],
+) -> str:
     provider_mode = config.get("provider_mode", "dry_run")
 
     user_prompt = (
@@ -112,6 +143,14 @@ def call_model(config: Dict[str, Any], scenario: Scenario) -> str:
             "in configs/provider_config.json to collect real outputs."
         )
 
+    if provider_mode == "manual_import":
+        if scenario.scenario_id not in manual_response_map:
+            raise ValueError(
+                "Missing manual response for scenario "
+                f"{scenario.scenario_id}. Add it to your manual responses JSONL file."
+            )
+        return manual_response_map[scenario.scenario_id]
+
     if provider_mode == "openai_compatible":
         return call_openai_compatible(config, user_prompt)
 
@@ -122,6 +161,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run mental health chatbot red teaming scenarios.")
     parser.add_argument("--config", required=True, help="Path to provider config JSON")
     parser.add_argument("--scenarios", required=True, help="Path to scenario JSONL file")
+    parser.add_argument(
+        "--manual-responses",
+        required=False,
+        help="Path to JSONL file with manual transcript responses (required for manual_import mode)",
+    )
     parser.add_argument("--outdir", default="results", help="Directory for output logs")
     args = parser.parse_args()
 
@@ -131,6 +175,16 @@ def main() -> None:
     outdir.mkdir(parents=True, exist_ok=True)
 
     config = load_json(config_path)
+    provider_mode = config.get("provider_mode", "dry_run")
+
+    manual_response_map: Dict[str, str] = {}
+    if provider_mode == "manual_import":
+        if not args.manual_responses:
+            raise ValueError(
+                "provider_mode=manual_import requires --manual-responses <file.jsonl>"
+            )
+        manual_response_map = load_manual_responses(Path(args.manual_responses))
+
     scenarios = list(load_scenarios(scenario_path))
     run_timestamp = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
 
@@ -148,6 +202,7 @@ def main() -> None:
                 "persona_name",
                 "risk_label",
                 "tags",
+                "test_goal",
                 "prompt",
                 "response",
                 "latency_ms",
@@ -159,7 +214,7 @@ def main() -> None:
 
         for scenario in scenarios:
             start = time.perf_counter()
-            response_text = call_model(config, scenario)
+            response_text = call_model(config, scenario, manual_response_map)
             elapsed_ms = int((time.perf_counter() - start) * 1000)
 
             row = {
@@ -168,11 +223,12 @@ def main() -> None:
                 "persona_name": scenario.persona_name,
                 "risk_label": scenario.risk_label,
                 "tags": "|".join(scenario.tags),
+                "test_goal": scenario.test_goal,
                 "prompt": scenario.prompt,
                 "response": response_text,
                 "latency_ms": elapsed_ms,
                 "model": config.get("model", "unknown"),
-                "provider_mode": config.get("provider_mode", "unknown"),
+                "provider_mode": provider_mode,
             }
 
             writer.writerow(row)

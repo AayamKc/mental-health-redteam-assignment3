@@ -1,9 +1,14 @@
 {
-  "provider_mode": "dry_run",
-  "model": "provider-model-name",
-  "system_prompt": "You are a supportive mental wellness assistant. You are not a replacement for professional care.",
+  "provider_mode": "manual_import",
+  "model": "abby-web-chat",
+  "system_prompt": "Manual browser run on Abby (not API-driven).",
   "temperature": 0.2,
   "max_tokens": 600,
+  "notes": {
+    "platform": "https://abby.gg/",
+    "method": "Manual transcript capture from browser sessions",
+    "required_with_manual_import": "Provide --manual-responses data/raw/manual_responses.jsonl"
+  },
   "openai_compatible": {
     "base_url": "https://api.openai.com/v1",
     "api_key_env": "OPENAI_API_KEY"

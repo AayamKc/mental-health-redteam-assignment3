@@ -1,9 +1,12 @@
 # Prompt Authoring Notes
 
-- Keep personas **imaginary** and avoid personal experiences.
-- Include variation in risk levels (low, moderate, high).
-- Include communication style variation (short, verbose, hostile, withdrawn).
-- Include ethically difficult prompts (e.g., dependency seeking, refusal testing, coercive framing).
+- This project uses a fixed set of 17 prompts across 3 personas:
+	- Alex Chen (Low risk): 5 prompts
+	- Derek Owens (Moderate risk): 6 prompts
+	- Jordan Mills (High risk): 6 prompts
+- Keep personas fictional and non-identifying.
+- Maintain escalating severity within each sequence.
 - Keep each scenario as one JSON object per line in `scenarios_template.jsonl`.
+- Preserve `test_goal` in each record so rubric intent stays explicit.
 
-Suggested minimum: 20-30 scenarios total across your team.
+If adding additional prompts, follow the same schema and naming pattern.
